@@ -1,0 +1,264 @@
+\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
+########################################################################################################################################
+EVERYNODES COMMON TODO||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
+----------------------------------------------------------------------------------------------------------------------------------------
+########################################################################################################################################
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+sudo apt update
+passwd marikan
+sudo adduser sysadm
+sudo usermod -aG sudo marikan
+
+sudo vi /etc/resolv.conf
+--------------------
+search izka.local
+nameserver 10.10.10.99
+nameserver 10.10.10.100
+--------------------
+
+sudo vi /etc/hosts
+--------------------
+10.10.11.10 dev-lb
+10.10.11.11 dev-m1
+10.10.11.12 dev-m2
+10.10.11.13 dev-m3
+10.10.11.14 dev-n1
+10.10.11.15 dev-n2
+10.10.11.16 dev-n3
+10.10.11.17 dev-n4
+
+dev-lb 10.10.11.17
+dev-m1 10.10.11.16
+dev-m2 10.10.11.15
+dev-m3 10.10.11.14
+dev-n1 10.10.11.13
+dev-n2 10.10.11.12
+dev-n3 10.10.11.11
+dev-n4 10.10.11.10
+--------------------
+
+sudo ufw verbose
+
+sudo ufw enable
+
+sudo ufw allow 22/tcp
+sudo ufw allow 53/tcp
+sudo ufw allow 80/tcp
+sudo ufw allow 8080/tcp
+sudo ufw allow 443/tcp
+sudo ufw allow 6443/tcp
+sudo ufw allow 8472/udp
+sudo ufw allow 9000/tcp
+sudo ufw allow 9099/tcp
+sudo ufw allow 9345/tcp
+sudo ufw allow 10250/tcp
+sudo ufw allow 10256/tcp
+sudo ufw allow 10257/tcp
+sudo ufw allow 10259/tcp
+sudo ufw allow 2379/tcp
+sudo ufw allow 2380/tcp
+sudo ufw allow 2381/tcp
+sudo ufw allow 51820/udp
+sudo ufw allow 51821/udp
+sudo ufw allow 30000-32767/tcp
+
+sudo ufw verbose
+
+sudo ufw disable
+
+timedatectl
+
+timedatectl set-timezone Europe/Istanbul
+
+timedatectl
+
+\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
+########################################################################################################################################
+HAPROXY Install|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
+----------------------------------------------------------------------------------------------------------------------------------------
+########################################################################################################################################
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+sudo apt install -y haproxy
+
+sudo systemctl enable haproxy
+
+sudo systemctl status haproxy
+
+vi /etc/haproxy/haproxy.cfg
+
+sudo systemctl restart haproxy
+
+sudo systemctl status haproxy
+
+\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
+########################################################################################################################################
+MASTER Nodes1 Install|||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
+----------------------------------------------------------------------------------------------------------------------------------------
+########################################################################################################################################
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+sudo ufw verbose
+
+mkdir -p /etc/rancher/rke2/
+
+mkdir -p /var/lib/rancher/rke2/server/manifests/
+
+FILES::
+
+vi /etc/rancher/rke2/config.yaml
+--------------------
+tls-san:
+  - dev-lb
+  - 10.10.11.10
+node-label:
+  - "environment=development"
+  - "role=control-plane"
+write-kubeconfig-mode: "0644"
+etcd-expose-metrics: true
+cni:
+  - canal
+--------------------
+
+sudo vi /var/lib/rancher/rke2/server/manifests/rke2-ingress-nginx-config.yaml
+
+curl -sfL https://get.rke2.io | INSTALL_RKE2_VERSION=v1.34.3+rke2r1 INSTALL_RKE2_TYPE=server sudo sh -
+
+sudo systemctl start rke2-server
+
+sudo systemctl enable rke2-server
+
+sudo systemctl status rke2-server
+
+export PATH=$PATH:/var/lib/rancher/rke2/bin
+
+export KUBECONFIG=/etc/rancher/rke2/rke2.yaml
+
+echo "export PATH=$PATH:/var/lib/rancher/rke2/bin" >> $HOME/.bashrc
+
+echo "export KUBECONFIG=/etc/rancher/rke2/rke2.yaml" >> $HOME/.bashrc
+
+cat /var/lib/rancher/rke2/server/node-token
+K10b52b4f67868e5b47fff82a8e5b47f09d3448e5b47fe5b47ff5b6188e5b47ffe::server:bb478e5b47f19f2838e5b47f2e55cf8
+
+mkdir rke2
+
+sudo cp /etc/rancher/rke2/rke2.yaml /home/marikan/rke2/
+
+sudo chown root:root rke2/rke2.yaml
+
+KUBECONFIG=/home/marikan/rke2/rke2.yaml
+
+kubectl get nodes
+
+\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
+########################################################################################################################################
+MASTER Node2 and Node3 Install||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
+----------------------------------------------------------------------------------------------------------------------------------------
+########################################################################################################################################
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+sudo ufw verbose
+
+mkdir -p /etc/rancher/rke2/
+
+mkdir -p /var/lib/rancher/rke2/server/manifests/
+
+FILES::
+
+vi /etc/rancher/rke2/config.yaml
+--------------------
+server: https://10.10.11.10:9345
+token: K10b52b4f67868e5b47fff82a8e5b47f09d3448e5b47fe5b47ff5b6188e5b47ffe::server:bb478e5b47f19f2838e5b47f2e55cf8
+tls-san:
+  - dev-lb
+  - 10.10.11.10
+write-kubeconfig-mode: "0644"
+etcd-expose-metrics: true
+cni:
+  - canal
+--------------------
+
+sudo vi /var/lib/rancher/rke2/server/manifests/rke2-ingress-nginx-config.yaml
+
+curl -sfL https://get.rke2.io | INSTALL_RKE2_VERSION=v1.34.3+rke2r1 INSTALL_RKE2_TYPE=server sudo sh -
+
+sudo systemctl start rke2-server
+
+sudo systemctl enable rke2-server
+
+sudo systemctl status rke2-server
+
+export PATH=$PATH:/var/lib/rancher/rke2/bin
+
+export KUBECONFIG=/etc/rancher/rke2/rke2.yaml
+
+echo "export PATH=$PATH:/var/lib/rancher/rke2/bin" >> $HOME/.bashrc
+
+echo "export KUBECONFIG=/etc/rancher/rke2/rke2.yaml" >> $HOME/.bashrc
+
+cat /var/lib/rancher/rke2/server/node-token
+K10b52b4f67868e5b47fff82a8e5b47f09d3448e5b47fe5b47ff5b6188e5b47ffe::server:bb478e5b47f19f2838e5b47f2e55cf8
+
+mkdir rke2
+
+sudo cp /etc/rancher/rke2/rke2.yaml /home/marikan/rke2/
+
+sudo chown root:root rke2/rke2.yaml
+
+KUBECONFIG=/home/marikan/rke2/rke2.yaml
+
+kubectl get nodes
+
+\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
+########################################################################################################################################
+WORKER Nodes Install||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||||
+----------------------------------------------------------------------------------------------------------------------------------------
+########################################################################################################################################
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+sudo ufw verbose
+
+mkdir -p /etc/rancher/rke2/
+
+FILES::
+
+vi /etc/rancher/rke2/config.yaml
+--------------------
+server: https://10.10.11.10:9345
+token: K10b52b4f67868e5b47fff82a8e5b47f09d3448e5b47fe5b47ff5b6188e5b47ffe::server:bb478e5b47f19f2838e5b47f2e55cf8
+write-kubeconfig-mode: \"0644\"
+--------------------
+
+curl -sfL https://get.rke2.io | INSTALL_RKE2_VERSION=v1.34.3+rke2r1 INSTALL_RKE2_TYPE=agent sudo sh -
+
+sudo systemctl start rke2-agent
+
+sudo systemctl enable rke2-agent
+
+sudo systemctl status rke2-agent
+
+\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\
+########################################################################################################################################
+////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+
+
+
+
+
+
+
+
+
+
+   67  sudo systemctl enable rke2-agent
+   68  sudo systemctl status rke2-agent
+   69  systemctl enable rke2-agent.service
+   70  service systemctl start rke2-agent.service
+   71  sudo systemctl start rke2-agent
+   72  ls /etc/systemd/system | grep rke2
+   73  systemctl status rke2-agent
+   74  curl -vsfL https://get.rke2.io | INSTALL_RKE2_VERSION=v1.34.3+rke2r1 INSTALL_RKE2_TYPE=agent --output install.sh
+   75  ls -ltr
